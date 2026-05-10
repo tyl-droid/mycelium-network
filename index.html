@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mycelium — The Network Beneath Everything</title>
+  <meta name="description" content="Mycelium is the open protocol for a new kind of network — built on ownership, freedom, truth, and equality. The Web was built to share documents. We are building something to liberate people." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400&family=Libre+Baskerville:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --black: #050805;
+      --deep: #080f08;
+      --glow: #7fff7f;
+      --glow-dim: #4aad4a;
+      --glow-faint: rgba(127,255,127,0.08);
+      --white: #e8f0e8;
+      --muted: #6a7a6a;
+      --thread: rgba(127,255,127,0.15);
+      --node: rgba(127,255,127,0.6);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--black);
+      color: var(--white);
+      font-family: 'Libre Baskerville', Georgia, serif;
+      font-size: 18px;
+      line-height: 1.75;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    /* Custom cursor */
+    .cursor {
+      position: fixed;
+      width: 8px; height: 8px;
+      background: var(--glow);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: width 0.2s, height 0.2s, opacity 0.2s;
+      box-shadow: 0 0 12px var(--glow), 0 0 24px var(--glow-dim);
+    }
+    .cursor.expand { width: 24px; height: 24px; opacity: 0.5; }
+
+    /* Canvas */
+    #mycelium-canvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      z-index: 0;
+      opacity: 0.6;
+    }
+
+    /* Layout */
+    .page { position: relative; z-index: 1; }
+
+    section {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 10vh 8vw;
+      position: relative;
+    }
+
+    /* HERO */
+    #hero {
+      min-height: 100vh;
+      align-items: flex-start;
+      padding-top: 20vh;
+    }
+
+    .wordmark {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-size: clamp(4rem, 12vw, 11rem);
+      letter-spacing: -0.02em;
+      line-height: 0.9;
+      color: var(--white);
+      opacity: 0;
+      animation: fadeUp 1.4s cubic-bezier(0.16,1,0.3,1) 0.3s forwards;
+    }
+
+    .wordmark em {
+      font-style: italic;
+      color: var(--glow);
+      text-shadow: 0 0 40px rgba(127,255,127,0.3);
+    }
+
+    .tagline {
+      font-family: 'DM Mono', monospace;
+      font-weight: 300;
+      font-size: clamp(0.7rem, 1.5vw, 0.95rem);
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--glow-dim);
+      margin-top: 2.5rem;
+      opacity: 0;
+      animation: fadeUp 1.2s cubic-bezier(0.16,1,0.3,1) 0.7s forwards;
+    }
+
+    .hero-statement {
+      max-width: 560px;
+      font-size: clamp(1rem, 2vw, 1.2rem);
+      color: var(--muted);
+      margin-top: 3rem;
+      font-style: italic;
+      opacity: 0;
+      animation: fadeUp 1.2s cubic-bezier(0.16,1,0.3,1) 1s forwards;
+    }
+
+    .scroll-cue {
+      position: absolute;
+      bottom: 6vh;
+      left: 8vw;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.2em;
+      color: var(--muted);
+      text-transform: uppercase;
+      opacity: 0;
+      animation: fadeIn 1s ease 2s forwards;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+    .scroll-cue::before {
+      content: '';
+      display: block;
+      width: 40px;
+      height: 1px;
+      background: var(--muted);
+      animation: expandLine 1s ease 2.2s backwards;
+    }
+
+    /* PROBLEM SECTION */
+    #problem {
+      padding: 15vh 8vw;
+      min-height: auto;
+    }
+
+    .section-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--glow-dim);
+      margin-bottom: 3rem;
+    }
+
+    .large-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-size: clamp(1.8rem, 4vw, 3.2rem);
+      line-height: 1.2;
+      color: var(--white);
+      max-width: 800px;
+    }
+
+    .large-text em {
+      font-style: italic;
+      color: var(--glow);
+    }
+
+    .large-text strong {
+      font-weight: 600;
+      color: var(--white);
+    }
+
+    /* PRINCIPLES */
+    #principles {
+      min-height: auto;
+      padding: 15vh 8vw;
+    }
+
+    .principles-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1px;
+      margin-top: 4rem;
+      border: 1px solid rgba(127,255,127,0.1);
+      max-width: 900px;
+    }
+
+    .principle-card {
+      padding: 3rem 2.5rem;
+      border: 1px solid rgba(127,255,127,0.06);
+      position: relative;
+      overflow: hidden;
+      transition: background 0.4s;
+    }
+
+    .principle-card:hover {
+      background: var(--glow-faint);
+    }
+
+    .principle-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0;
+      width: 2px;
+      height: 0;
+      background: var(--glow);
+      transition: height 0.4s cubic-bezier(0.16,1,0.3,1);
+    }
+
+    .principle-card:hover::before { height: 100%; }
+
+    .principle-number {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      color: var(--glow-dim);
+      margin-bottom: 1.2rem;
+    }
+
+    .principle-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.8rem;
+      font-weight: 300;
+      color: var(--white);
+      margin-bottom: 1rem;
+    }
+
+    .principle-body {
+      font-size: 0.9rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* ARCHITECTURE */
+    #architecture {
+      min-height: auto;
+      padding: 15vh 8vw;
+    }
+
+    .layers {
+      margin-top: 4rem;
+      max-width: 700px;
+    }
+
+    .layer-row {
+      display: flex;
+      align-items: baseline;
+      gap: 2rem;
+      padding: 1.5rem 0;
+      border-bottom: 1px solid rgba(127,255,127,0.07);
+      position: relative;
+      transition: all 0.3s;
+      cursor: default;
+    }
+
+    .layer-row:hover .layer-name { color: var(--glow); }
+    .layer-row:hover .layer-desc { color: var(--white); }
+
+    .layer-num {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--glow-dim);
+      letter-spacing: 0.2em;
+      min-width: 60px;
+      flex-shrink: 0;
+    }
+
+    .layer-name {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.4rem;
+      font-weight: 300;
+      color: var(--white);
+      min-width: 160px;
+      flex-shrink: 0;
+      transition: color 0.3s;
+    }
+
+    .layer-desc {
+      font-size: 0.85rem;
+      color: var(--muted);
+      transition: color 0.3s;
+    }
+
+    /* THE STORY */
+    #story {
+      min-height: auto;
+      padding: 15vh 8vw;
+    }
+
+    .story-blocks {
+      max-width: 640px;
+      margin-top: 4rem;
+      display: flex;
+      flex-direction: column;
+      gap: 3rem;
+    }
+
+    .story-block {
+      position: relative;
+      padding-left: 2rem;
+    }
+
+    .story-block::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0.4em;
+      width: 6px;
+      height: 6px;
+      background: var(--glow);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--glow);
+    }
+
+    .story-block-label {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--glow-dim);
+      margin-bottom: 0.8rem;
+    }
+
+    .story-block p {
+      font-size: 1rem;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+
+    .story-block p strong {
+      color: var(--white);
+      font-weight: 400;
+    }
+
+    /* JOIN */
+    #join {
+      min-height: 100vh;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 10vh 8vw;
+    }
+
+    .join-eyebrow {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--glow-dim);
+      margin-bottom: 2.5rem;
+    }
+
+    .join-headline {
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 300;
+      font-size: clamp(2rem, 5vw, 4rem);
+      line-height: 1.15;
+      color: var(--white);
+      max-width: 700px;
+      margin: 0 auto 1.5rem;
+    }
+
+    .join-headline em {
+      font-style: italic;
+      color: var(--glow);
+    }
+
+    .join-sub {
+      font-size: 0.95rem;
+      color: var(--muted);
+      max-width: 480px;
+      margin: 0 auto 3.5rem;
+      font-style: italic;
+    }
+
+    .email-form {
+      display: flex;
+      gap: 0;
+      max-width: 480px;
+      margin: 0 auto 2rem;
+      border: 1px solid rgba(127,255,127,0.25);
+      transition: border-color 0.3s;
+    }
+
+    .email-form:focus-within {
+      border-color: var(--glow);
+      box-shadow: 0 0 20px rgba(127,255,127,0.1);
+    }
+
+    .email-form input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      padding: 1rem 1.5rem;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--white);
+      letter-spacing: 0.05em;
+    }
+
+    .email-form input::placeholder { color: var(--muted); }
+
+    .email-form button {
+      background: transparent;
+      border: none;
+      border-left: 1px solid rgba(127,255,127,0.25);
+      padding: 1rem 1.8rem;
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--glow);
+      cursor: pointer;
+      transition: background 0.3s, color 0.3s;
+      white-space: nowrap;
+    }
+
+    .email-form button:hover {
+      background: var(--glow-faint);
+    }
+
+    .form-note {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      letter-spacing: 0.15em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .success-message {
+      display: none;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.2rem;
+      color: var(--glow);
+      margin-top: 1rem;
+    }
+
+    /* FOOTER */
+    footer {
+      padding: 4rem 8vw;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-top: 1px solid rgba(127,255,127,0.07);
+      flex-wrap: wrap;
+      gap: 2rem;
+    }
+
+    .footer-mark {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.1rem;
+      font-weight: 300;
+      color: var(--muted);
+    }
+
+    .footer-mark em { color: var(--glow); font-style: italic; }
+
+    .footer-links {
+      display: flex;
+      gap: 2rem;
+    }
+
+    .footer-links a {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.65rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.3s;
+    }
+
+    .footer-links a:hover { color: var(--glow); }
+
+    .footer-copy {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.6rem;
+      color: rgba(106,122,106,0.5);
+      letter-spacing: 0.1em;
+      width: 100%;
+    }
+
+    /* Divider */
+    .divider {
+      width: 40px;
+      height: 1px;
+      background: linear-gradient(90deg, var(--glow-dim), transparent);
+      margin: 2rem 0;
+    }
+
+    /* Fade in on scroll */
+    .reveal {
+      opacity: 0;
+      transform: translateY(30px);
+      transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1);
+    }
+    .reveal.visible { opacity: 1; transform: none; }
+
+    /* Keyframes */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to   { opacity: 1; transform: none; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+    @keyframes expandLine {
+      from { width: 0; }
+      to   { width: 40px; }
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.6; transform: scale(1); }
+      50%       { opacity: 1; transform: scale(1.3); }
+    }
+
+    /* Responsive */
+    @media (max-width: 640px) {
+      section { padding: 10vh 6vw; }
+      .principles-grid { grid-template-columns: 1fr; }
+      .layer-row { flex-direction: column; gap: 0.5rem; }
+      footer { flex-direction: column; align-items: flex-start; }
+      .email-form { flex-direction: column; }
+      .email-form button { border-left: none; border-top: 1px solid rgba(127,255,127,0.25); }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Custom cursor -->
+<div class="cursor" id="cursor"></div>
+
+<!-- Mycelium canvas -->
+<canvas id="mycelium-canvas"></canvas>
+
+<div class="page">
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="tagline">The network beneath everything</div>
+    <h1 class="wordmark">Myce<em>lium</em></h1>
+    <p class="hero-statement">The Web was built to share documents.<br>We are building something to liberate people.</p>
+    <div class="scroll-cue">Read the manifesto</div>
+  </section>
+
+  <!-- PROBLEM -->
+  <section id="problem">
+    <div class="section-label reveal">The situation</div>
+    <h2 class="large-text reveal">
+      In 1989, the Web promised to connect humanity.<br><br>
+      <em>Five corporations captured it instead.</em>
+    </h2>
+    <div class="divider reveal"></div>
+    <p class="large-text reveal" style="font-size: clamp(1.1rem, 2.2vw, 1.6rem); color: var(--muted); margin-top: 0;">
+      Your identity is <strong>borrowed</strong>. Your data is <strong>held hostage</strong>. Your attention is <strong>sold</strong> without your consent. Your voice can be silenced by a <strong>single corporate decision</strong>. Three billion people are <strong>excluded entirely</strong> because access is controlled by profit-seeking entities.
+    </p>
+    <div class="divider reveal"></div>
+    <p class="large-text reveal" style="font-size: clamp(1.1rem, 2.2vw, 1.8rem); margin-top: 0;">
+      The Web did not fail because people are bad.<br>
+      It failed because <em>the incentives were wrong from the start</em>.
+    </p>
+    <br>
+    <p class="large-text reveal" style="font-size: clamp(1.1rem, 2vw, 1.5rem); color: var(--muted); margin-top: 0;">
+      You cannot fix what is fundamentally broken.<br>
+      <strong>You build what comes next.</strong>
+    </p>
+  </section>
+
+  <!-- PRINCIPLES -->
+  <section id="principles">
+    <div class="section-label reveal">The constitution</div>
+    <h2 class="large-text reveal">Four principles.<br>Not goals — <em>constraints</em>.<br>Immutable by design.</h2>
+    <div class="principles-grid reveal">
+      <div class="principle-card">
+        <div class="principle-number">01 / 04</div>
+        <div class="principle-title">Ownership</div>
+        <p class="principle-body">Every person owns their identity, their data, and their relationships — absolutely and irrevocably. No platform can hold your data hostage. No company can delete your identity. No government can revoke your presence on the network.</p>
+      </div>
+      <div class="principle-card">
+        <div class="principle-number">02 / 04</div>
+        <div class="principle-title">Freedom</div>
+        <p class="principle-body">No one — no corporation, no government, no majority — can silence a voice on this network. Censorship is architecturally impossible, not just prohibited by policy. Freedom is not a permission granted by authorities. It is a property of the system itself.</p>
+      </div>
+      <div class="principle-card">
+        <div class="principle-number">03 / 04</div>
+        <div class="principle-title">Truth</div>
+        <p class="principle-body">Information on this network is verifiable. You can know who said something, when they said it, and whether it has been altered. Truth is not enforced by moderators — it is guaranteed by cryptography.</p>
+      </div>
+      <div class="principle-card">
+        <div class="principle-number">04 / 04</div>
+        <div class="principle-title">Equality</div>
+        <p class="principle-body">Every human being on Earth has equal access to this network. Not equal access subject to ability to pay. Not equal access subject to government approval. Equal access as a matter of design. It works for everyone or it works for no one.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ARCHITECTURE -->
+  <section id="architecture">
+    <div class="section-label reveal">The architecture</div>
+    <h2 class="large-text reveal">Six independent layers.<br>Each open. Each replaceable.<br><em>None ownable.</em></h2>
+    <div class="layers reveal">
+      <div class="layer-row">
+        <span class="layer-num">Layer 0</span>
+        <span class="layer-name">Physical</span>
+        <span class="layer-desc">Incentivized global mesh — every device a node, every node earns, no off switch</span>
+      </div>
+      <div class="layer-row">
+        <span class="layer-num">Layer 1</span>
+        <span class="layer-name">Identity</span>
+        <span class="layer-desc">Cryptographic, self-sovereign — generated by you, revocable by no one</span>
+      </div>
+      <div class="layer-row">
+        <span class="layer-num">Layer 2</span>
+        <span class="layer-name">Data</span>
+        <span class="layer-desc">Content-addressed, user-owned — your data follows you, not the platform</span>
+      </div>
+      <div class="layer-row">
+        <span class="layer-num">Layer 3</span>
+        <span class="layer-name">Compute</span>
+        <span class="layer-desc">Verifiable and trustless — any program proven correct without trusting the machine</span>
+      </div>
+      <div class="layer-row">
+        <span class="layer-num">Layer 4</span>
+        <span class="layer-name">Economic</span>
+        <span class="layer-desc">Value flows to creators — micropayments, creator royalties, node incentives</span>
+      </div>
+      <div class="layer-row">
+        <span class="layer-num">Layer 5</span>
+        <span class="layer-name">Interface</span>
+        <span class="layer-desc">Agent-first, user-serving — your AI acts for you, not the platform</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- STORY -->
+  <section id="story">
+    <div class="section-label reveal">Why now</div>
+    <div class="story-blocks">
+      <div class="story-block reveal">
+        <div class="story-block-label">The betrayal</div>
+        <p>The Web promised us freedom. It delivered surveillance, extraction, and control. Tim Berners-Lee invented it to connect humanity. A handful of corporations captured it to monetize humanity. <strong>We all felt this happen. Many of us built the tools that made it happen.</strong></p>
+      </div>
+      <div class="story-block reveal">
+        <div class="story-block-label">The impossibility</div>
+        <p>You can't fix the Web. It was built on the wrong foundations — identity as an afterthought, data as a server asset, economics as a platform toll. <strong>You cannot reform a system designed to extract.</strong></p>
+      </div>
+      <div class="story-block reveal">
+        <div class="story-block-label">The necessity</div>
+        <p>So we build what comes next. Not a better app. Not a privacy browser. Not a decentralized Twitter. A new network — from the physical layer to the interface layer — designed from first principles around the four things the Web abandoned. <strong>Ownership. Freedom. Truth. Equality.</strong></p>
+      </div>
+      <div class="story-block reveal">
+        <div class="story-block-label">The invitation</div>
+        <p>This network grows when you participate. Run a node and earn. Build an application and keep the revenue. Create content and own the audience. <strong>The network belongs to whoever builds it. We are building it. Come.</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- JOIN -->
+  <section id="join">
+    <div class="join-eyebrow reveal">Join the network</div>
+    <h2 class="join-headline reveal">
+      If you believe this is necessary,<br>
+      you are <em>already part of it</em>.
+    </h2>
+    <p class="join-sub reveal">Be among the first to receive the full technical whitepaper, protocol specifications, and founding community invitations.</p>
+    <form class="email-form reveal" id="email-form" name="waitlist" method="POST" data-netlify="true" netlify-honeypot="bot-field" onsubmit="handleSubmit(event)">
+      <input type="hidden" name="form-name" value="waitlist" />
+      <input type="hidden" name="bot-field" style="display:none" />
+      <input type="email" id="email-input" name="email" placeholder="your@email.address" autocomplete="email" required />
+      <button type="submit" id="submit-btn">Join</button>
+    </form>
+    <p class="form-note reveal">No noise. No spam. Only signal.</p>
+    <p class="success-message" id="success-msg">The network grows when you participate. Welcome.</p>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-mark"><em>Mycelium</em> — v0.1</div>
+    <div class="footer-links">
+      <a href="#" onclick="downloadWhitepaper()">Whitepaper</a>
+      <a href="https://github.com" target="_blank">GitHub</a>
+      <a href="mailto:hello@mycelium.network">Contact</a>
+    </div>
+    <div class="footer-copy">This document is a living draft. It belongs to no one. It can be forked, improved, criticised, and extended by anyone. That is the point. — May 2026</div>
+  </footer>
+
+</div><!-- end .page -->
+
+<script>
+// ─── CURSOR ───────────────────────────────────────────────────────────────────
+const cursor = document.getElementById('cursor');
+let mx = -100, my = -100;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top = my + 'px';
+});
+document.querySelectorAll('a, button, input, .principle-card, .layer-row').forEach(el => {
+  el.addEventListener('mouseenter', () => cursor.classList.add('expand'));
+  el.addEventListener('mouseleave', () => cursor.classList.remove('expand'));
+});
+
+// ─── MYCELIUM CANVAS ─────────────────────────────────────────────────────────
+const canvas = document.getElementById('mycelium-canvas');
+const ctx = canvas.getContext('2d');
+
+let W, H, nodes = [], edges = [], frame = 0;
+
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', () => { resize(); initNodes(); });
+
+class Node {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random() * W;
+    this.y = Math.random() * H;
+    this.vx = (Math.random() - 0.5) * 0.18;
+    this.vy = (Math.random() - 0.5) * 0.18;
+    this.r = Math.random() * 2.5 + 0.5;
+    this.pulse = Math.random() * Math.PI * 2;
+    this.pulseSpeed = 0.01 + Math.random() * 0.02;
+    this.alpha = 0.3 + Math.random() * 0.5;
+  }
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    this.pulse += this.pulseSpeed;
+    if (this.x < -20 || this.x > W+20 || this.y < -20 || this.y > H+20) this.reset();
+    // gentle mouse repulsion
+    const dx = this.x - mx, dy = this.y - my;
+    const dist = Math.sqrt(dx*dx + dy*dy);
+    if (dist < 120) {
+      this.vx += dx / dist * 0.04;
+      this.vy += dy / dist * 0.04;
+    }
+    // dampen velocity
+    this.vx *= 0.995;
+    this.vy *= 0.995;
+  }
+  draw() {
+    const glow = 0.5 + 0.5 * Math.sin(this.pulse);
+    ctx.beginPath();
+    ctx.arc(this.x, this.y, this.r * (1 + 0.3 * glow), 0, Math.PI*2);
+    ctx.fillStyle = `rgba(127,255,127,${this.alpha * glow})`;
+    ctx.fill();
+  }
+}
+
+function initNodes() {
+  const count = Math.floor((W * H) / 14000);
+  nodes = Array.from({ length: count }, () => new Node());
+}
+
+function drawEdges() {
+  const maxDist = 180;
+  for (let i = 0; i < nodes.length; i++) {
+    for (let j = i+1; j < nodes.length; j++) {
+      const dx = nodes[i].x - nodes[j].x;
+      const dy = nodes[i].y - nodes[j].y;
+      const d = Math.sqrt(dx*dx + dy*dy);
+      if (d < maxDist) {
+        const a = (1 - d/maxDist) * 0.18;
+        ctx.beginPath();
+        ctx.moveTo(nodes[i].x, nodes[i].y);
+        // slight curve for organic feel
+        const cx = (nodes[i].x + nodes[j].x)/2 + (Math.random()-0.5)*8;
+        const cy = (nodes[i].y + nodes[j].y)/2 + (Math.random()-0.5)*8;
+        ctx.quadraticCurveTo(cx, cy, nodes[j].x, nodes[j].y);
+        ctx.strokeStyle = `rgba(127,255,127,${a})`;
+        ctx.lineWidth = 0.5;
+        ctx.stroke();
+      }
+    }
+  }
+}
+
+// mouse node
+let mouseNode = { x: -500, y: -500 };
+document.addEventListener('mousemove', e => { mouseNode.x = e.clientX; mouseNode.y = e.clientY; });
+
+function drawMouseConnections() {
+  const maxDist = 200;
+  nodes.forEach(n => {
+    const dx = n.x - mouseNode.x, dy = n.y - mouseNode.y;
+    const d = Math.sqrt(dx*dx + dy*dy);
+    if (d < maxDist) {
+      const a = (1 - d/maxDist) * 0.35;
+      ctx.beginPath();
+      ctx.moveTo(mouseNode.x, mouseNode.y);
+      ctx.lineTo(n.x, n.y);
+      ctx.strokeStyle = `rgba(127,255,127,${a})`;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    }
+  });
+}
+
+function animate() {
+  ctx.clearRect(0, 0, W, H);
+  frame++;
+  // only recalculate edges every 3 frames for perf
+  if (frame % 3 === 0) drawEdges();
+  else {
+    // redraw cached
+    drawEdges();
+  }
+  drawMouseConnections();
+  nodes.forEach(n => { n.update(); n.draw(); });
+  requestAnimationFrame(animate);
+}
+
+initNodes();
+animate();
+
+// ─── SCROLL REVEAL ────────────────────────────────────────────────────────────
+const revealEls = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach((entry, i) => {
+    if (entry.isIntersecting) {
+      setTimeout(() => entry.target.classList.add('visible'), i * 80);
+      observer.unobserve(entry.target);
+    }
+  });
+}, { threshold: 0.12 });
+revealEls.forEach(el => observer.observe(el));
+
+// ─── EMAIL FORM ───────────────────────────────────────────────────────────────
+function handleSubmit(e) {
+  e.preventDefault();
+  const email = document.getElementById('email-input').value.trim();
+  if (!email || !email.includes('@')) return;
+  // Submit to Netlify
+  const formData = new FormData(document.getElementById('email-form'));
+  fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams(formData).toString()
+  }).catch(() => {});
+  document.getElementById('email-form').style.display = 'none';
+  document.getElementById('success-msg').style.display = 'block';
+}
+
+// ─── WHITEPAPER DOWNLOAD ──────────────────────────────────────────────────────
+function downloadWhitepaper() {
+  alert('Whitepaper download — connect this to your hosted PDF in production.');
+}
+</script>
+</body>
+</html>
